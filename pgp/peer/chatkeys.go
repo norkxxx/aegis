@@ -454,8 +454,8 @@ func (n *Node) QueueInvite(id, raw string) error {
 	return nil
 }
 
-// applyInviteFrame handles an inbound kind-8 frame: the signed invitation
-// bytes (signature + JSON, as produced by newInvitePayload). Trust is derived
+// applyInviteFrame handles an inbound kind-13 frame: the base64 invitation
+// body (signature + JSON, as produced by newInvitePayload). Trust is derived
 // only from the pinned certificate of the sealed connection — the sender must
 // be the very device we are talking to — and from unpack()'s full validation
 // (Ed25519 signature, expiry window, public endpoints). Applying the invite
@@ -484,10 +484,21 @@ func (n *Node) applyInviteFrame(who Identity, body []byte) error {
 	return nil
 }
 
-// sendInvite delivers a signed invitation over the sealed channel (frame kind
-// 8). The payload is the exact bytes that Invite() base64-encodes:
-// 64-byte Ed25519 signature followed by the JSON invitation. A fresh random
-// token rides in the frame so the receiver ACKs it on kind 5 and exchange()
+// Frame kinds are wire constants shared by both directions of the sealed
+// chat protocol. Voice frames historically occupy 8..12 (see voice.go), so
+// invitations use 13. Numbers must never be reused or renumbered: peers on
+// older builds silently ignore unknown kinds, which keeps the durable invite
+// queued for retry instead of corrupting an existing stream.
+const (
+	sealMessage byte = 6
+	sealControl byte = 7
+	inviteFrame byte = 13
+)
+
+// sendInvite delivers a signed invitation over the sealed channel (kind 13).
+// The payload is the exact bytes that Invite() base64-encodes: 64-byte
+// Ed25519 signature followed by the JSON invitation. A fresh random token
+// rides in the frame so the receiver ACKs it on kind 5 and exchange()
 // confirms delivery; the receiver applies its own replay checks. Peers on
 // older builds never answer with the matching ACK, so the durable invite
 // stays queued and is retried on the next sealed link.
@@ -500,14 +511,14 @@ func (n *Node) newInvitePayload(id string) ([]byte, error) {
 	if e != nil || len(b) <= 64 {
 		return nil, invalid
 	}
-	return b[64:], nil
+	return b, nil
 }
 func (l *link) sendInvite(payload []byte) error {
 	var token [idBytes]byte
 	if _, err := rand.Read(token[:]); err != nil {
 		return err
 	}
-	return l.exchange(8, payload, token[:])
+	return l.exchange(inviteFrame, payload, token[:])
 }
 
 func validText(p []byte) bool {

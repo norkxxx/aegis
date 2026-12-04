@@ -151,16 +151,16 @@ func (l *link) run() {
 			if e != nil || l.write(5, token) != nil {
 				return
 			}
-		case 8:
+		case inviteFrame:
 			// Signed invitation delivered over the sealed channel (auto-invite).
 			// Older peers never send this frame; unknown frames from them would
 			// have closed the link already, so answering here is safe.
-			if l.conn.ConnectionState().NegotiatedProtocol != sealedChat || len(p) < 66 || len(p) > 1+6000 || !l.allowed() {
+			if l.conn.ConnectionState().NegotiatedProtocol != sealedChat || len(p) < 1+64 || len(p) > 6000 || !l.allowed() {
 				return
 			}
 			token := p[1:17]
 			if e = l.node.applyInviteFrame(l.who, p[17:]); e != nil {
-				return
+				continue
 			}
 			if l.write(5, token) != nil {
 				return

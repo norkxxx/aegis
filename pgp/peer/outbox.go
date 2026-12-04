@@ -246,7 +246,7 @@ func (n *Node) attempt(item queuedItem) error {
 // sealed link. The payload is freshly generated so a long queue never ships a
 // stale route; exchange() confirms delivery through the frame's random token
 // ACK on kind 5 before the queue entry is retired. Peers that predate frame
-// kind 8 close the link or stay silent, so the invite simply remains queued
+// kind 13 close the link or stay silent, so the invite simply remains queued
 // for the next connection.
 func (n *Node) attemptInvite(id string, l *link) error {
 	payload, e := n.newInvitePayload(id)

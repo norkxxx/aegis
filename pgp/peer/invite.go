@@ -126,7 +126,9 @@ func (n *Node) Invite(extra string) (string, error) {
 			return "", err
 		}
 	}
-	ttl := n.InviteTTL()
+	// Read the TTL through the lock we already hold: Invite() takes n.mu a few
+	// lines above, so calling the locking accessor here would self-deadlock.
+	ttl := n.inviteTTL
 	payload, _ := json.Marshal(invitation{n.Device(), time.Now().Add(ttl).Unix(), candidates, n.activation})
 	sig := ed25519.Sign(n.conf.Certificates[0].PrivateKey.(ed25519.PrivateKey), append([]byte(InvitePrefix), payload...))
 	return InvitePrefix + base64.RawURLEncoding.EncodeToString(append(sig, payload...)), nil
