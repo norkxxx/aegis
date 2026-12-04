@@ -100,10 +100,22 @@ func (n *Node) Locate(id string) (Identity, string, error) {
 	}
 	n.mu.Lock()
 	remote := n.endpoints[id]
+	saved := n.routes[id]
 	n.mu.Unlock()
 	if remote != "" {
 		if who, err := n.connect(remote, id); err == nil {
 			return who, remote, nil
+		}
+	}
+	// A saved WAN host from an earlier session is a valid direct target even when
+	// no signed invitation recorded it as a full endpoint. LAN peers are covered by
+	// the broadcast below; this closes the internet-only gap where the route
+	// survived in the journal but the invite-derived endpoint did not.
+	if saved != "" && saved != remote {
+		if target := net.JoinHostPort(saved, "43119"); true {
+			if who, err := n.connect(target, id); err == nil {
+				return who, target, nil
+			}
 		}
 	}
 	nonce := make([]byte, 16)
