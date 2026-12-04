@@ -160,7 +160,7 @@ func newProfile(seed, cert, root []byte, addr string, check Authorize, path stri
 		}
 		n.extra = append(n.extra, extra)
 		n.wg.Add(1)
-		go func() { defer n.wg.Done(); n.serve(extra) }()
+		go func() { defer n.wg.Done(); n.serveLoop(extra) }()
 	}
 	bindExtra(ChatPort)
 	bindExtra(ChatPortAlt)
@@ -225,60 +225,73 @@ func (n *Node) remote(s tls.ConnectionState, expected string) (Identity, error) 
 	}
 	return Identity{}, invalid
 }
-func (n *Node) serve(l net.Listener) {
-	defer n.wg.Done()
-	slots := make(chan struct{}, 8)
+// serveLoop accepts on an extra well-known-port listener. The per-connection
+// WaitGroup accounting lives inside accept, so a failed bind in bindExtra can
+// never corrupt the counter.
+func (n *Node) serveLoop(l net.Listener) {
 	for {
 		c, e := l.Accept()
 		if e != nil {
 			return
 		}
-		select {
-		case slots <- struct{}{}:
-		default:
-			c.Close()
-			continue
+		n.wg.Add(1)
+		go n.accept(c)
+	}
+}
+
+// serve is the primary listener's accept loop; identical handling, plus the
+// wg.Done for the goroutine that owns this loop itself.
+func (n *Node) serve(l net.Listener) {
+	defer n.wg.Done()
+	for {
+		c, e := l.Accept()
+		if e != nil {
+			return
 		}
 		n.wg.Add(1)
-		go func() {
-			defer n.wg.Done()
-			defer func() { <-slots }()
-			defer c.Close()
-			c.SetDeadline(time.Now().Add(24 * time.Second))
-			s := tls.Server(c, n.conf)
-			if s.Handshake() != nil {
-				return
-			}
-			id, e := n.remote(s.ConnectionState(), "")
-			if e != nil {
-				return
-			}
-			if n.authorize != nil && !n.authorize(id.Device, s.ConnectionState().PeerCertificates[0].PublicKey.(ed25519.PublicKey)) {
-				return
-			}
-			if s.ConnectionState().NegotiatedProtocol == duplex || s.ConnectionState().NegotiatedProtocol == reliable || s.ConnectionState().NegotiatedProtocol == sealedChat {
-				if _, err := s.Write([]byte{3}); err != nil {
-					return
-				}
-				stream := n.attach(s, id, "")
-				if stream != nil {
-					stream.run()
-				}
-				return
-			}
-			b, e := Field(s, 8192)
-			if e != nil || len(b) == 0 || !utf8.Valid(b) || bytes.ContainsRune(b, 0) {
-				return
-			}
-			if n.record(id, string(b), false) != nil {
-				return
-			}
-			if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
-				n.remember(id.Device, host)
-			}
-			_, _ = s.Write([]byte{1})
-		}()
+		go n.accept(c)
 	}
+}
+
+// accept performs the pinned TLS 1.3 handshake and dispatches one connection.
+// Every inbound socket — primary or extra well-known port — passes through
+// here, so the certificate check is identical regardless of which port answered.
+func (n *Node) accept(c net.Conn) {
+	defer n.wg.Done()
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(24 * time.Second))
+	s := tls.Server(c, n.conf)
+	if s.Handshake() != nil {
+		return
+	}
+	id, e := n.remote(s.ConnectionState(), "")
+	if e != nil {
+		return
+	}
+	if n.authorize != nil && !n.authorize(id.Device, s.ConnectionState().PeerCertificates[0].PublicKey.(ed25519.PublicKey)) {
+		return
+	}
+	if s.ConnectionState().NegotiatedProtocol == duplex || s.ConnectionState().NegotiatedProtocol == reliable || s.ConnectionState().NegotiatedProtocol == sealedChat {
+		if _, err := s.Write([]byte{3}); err != nil {
+			return
+		}
+		stream := n.attach(s, id, "")
+		if stream != nil {
+			stream.run()
+		}
+		return
+	}
+	b, e := Field(s, 8192)
+	if e != nil || len(b) == 0 || !utf8.Valid(b) || bytes.ContainsRune(b, 0) {
+		return
+	}
+	if n.record(id, string(b), false) != nil {
+		return
+	}
+	if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
+		n.remember(id.Device, host)
+	}
+	_, _ = s.Write([]byte{1})
 }
 func (n *Node) Send(addr, id, msg string) error {
 	if n.legacyForbidden(id) {
@@ -354,6 +367,11 @@ func (n *Node) Close() {
 	}
 	n.inbox = nil
 	n.mu.Unlock()
+	// Every accept loop must see a closed socket before wg.Wait, otherwise the
+	// extra well-known-port listeners keep blocking in Accept and Close hangs.
+	for _, extra := range n.extra {
+		extra.Close()
+	}
 	n.listener.Close()
 	n.wg.Wait()
 	if n.history != nil {
