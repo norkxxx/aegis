@@ -77,6 +77,7 @@ type Node struct {
 	routes     map[string]string
 	authorize  Authorize
 	listener   net.Listener
+	extra      []net.Listener // well-known chat ports held when they were free
 	conf       *tls.Config
 	root       ed25519.PublicKey
 	local      Identity
@@ -139,6 +140,29 @@ func newProfile(seed, cert, root []byte, addr string, check Authorize, path stri
 		}
 		n.endpoints = n.history.routes
 	}
+	// Keep the well-known chat ports as additional inbound listeners when they
+	// are free. A peer whose NAT reassigns its external port, or a second
+	// profile on the same host, still gets dialled successfully; every accepted
+	// connection is authenticated by the pinned certificate before it reaches
+	// any handler, so an extra listener can never weaken the encrypted tunnel.
+	bindExtra := func(port int) {
+		host, _, _ := net.SplitHostPort(addr)
+		if h, _, err := net.SplitHostPort(n.listener.Addr().String()); err == nil {
+			host = h // resolve a wildcard ":port" bind to the concrete family
+		}
+		if p := publicPort(n); p != "" && strconv.Itoa(port) == p {
+			return // the mailbox worker already owns this port
+		}
+		extra, e := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		if e != nil {
+			return
+		}
+		n.extra = append(n.extra, extra)
+		n.wg.Add(1)
+		go func() { defer n.wg.Done(); n.serve(extra) }()
+	}
+	bindExtra(ChatPort)
+	bindExtra(ChatPortAlt)
 	n.conf = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}, MinVersion: tls.VersionTLS13, ClientAuth: tls.RequireAnyClientCert, NextProtos: []string{duplex, "aegis-chat/1"}, SessionTicketsDisabled: true}
 	if path != "" {
 		n.conf.NextProtos = append([]string{sealedChat, reliable}, n.conf.NextProtos...)
@@ -148,7 +172,7 @@ func newProfile(seed, cert, root []byte, addr string, check Authorize, path stri
 		n.startMail()
 	}
 	n.wg.Add(1)
-	go n.serve()
+	go n.serve(n.listener)
 	if path != "" {
 		n.wg.Add(1)
 		go n.reconnect()
@@ -159,6 +183,28 @@ func newProfile(seed, cert, root []byte, addr string, check Authorize, path stri
 }
 func (n *Node) Device() string { return n.local.Device }
 func (n *Node) Addr() string   { return n.listener.Addr().String() }
+
+// ListenPorts reports every TCP port this node currently accepts inbound
+// chat connections on (the primary listener plus any free well-known ports).
+func (n *Node) ListenPorts() []string {
+	out := make([]string, 0, len(n.extra)+1)
+	port := func(a net.Addr) string {
+		_, p, err := net.SplitHostPort(a.String())
+		if err == nil && p != "0" {
+			return p
+		}
+		return ""
+	}
+	if p := port(n.listener.Addr()); p != "" {
+		out = append(out, p)
+	}
+	for _, l := range n.extra {
+		if p := port(l.Addr()); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
 func (n *Node) remote(s tls.ConnectionState, expected string) (Identity, error) {
 	if (s.NegotiatedProtocol != "aegis-chat/1" && s.NegotiatedProtocol != duplex && s.NegotiatedProtocol != reliable && s.NegotiatedProtocol != sealedChat) || len(s.PeerCertificates) != 1 {
 		return Identity{}, invalid
@@ -178,11 +224,11 @@ func (n *Node) remote(s tls.ConnectionState, expected string) (Identity, error) 
 	}
 	return Identity{}, invalid
 }
-func (n *Node) serve() {
+func (n *Node) serve(l net.Listener) {
 	defer n.wg.Done()
 	slots := make(chan struct{}, 8)
 	for {
-		c, e := n.listener.Accept()
+		c, e := l.Accept()
 		if e != nil {
 			return
 		}
