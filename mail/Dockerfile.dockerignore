@@ -1,0 +1,13 @@
+**
+!mail/
+!mail/Dockerfile
+!mail/dns_backend.py
+!mail/gateway.py
+!mail/nginx.conf
+!mail/start.sh
+!bin/
+!bin/aegis-registration-check
+
+!lib/
+!lib/libaegispgp.so
+!bin/aegis-mail-signer

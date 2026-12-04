@@ -1,0 +1,30 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.aegis.messenger">
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <application android:icon="@drawable/aegis_mark" android:allowBackup="false" android:debuggable="false" android:extractNativeLibs="true"
+        android:fullBackupContent="false" android:hasFragileUserData="false" android:label="Aegis"
+        android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security" android:theme="@style/AppTheme">
+        <activity android:name=".ManagementSetupActivity" android:exported="false"/>
+        <provider android:name="io.aegis.mail.ManagementProvider" android:authorities="io.aegis.messenger.management"
+            android:process=":transport" android:exported="false"/>
+        <service android:name=".ManagementJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service android:name=".MailJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <service android:name=".DeliveryService" android:directBootAware="true" android:process=":inbox" android:foregroundServiceType="remoteMessaging" android:exported="false"/>
+        <receiver android:name=".BootReceiver" android:directBootAware="true" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/><action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+        </receiver>
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>

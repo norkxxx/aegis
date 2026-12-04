@@ -1,0 +1,44 @@
+services:
+  smtp:
+    build:
+      context: ..
+      dockerfile: mail/Dockerfile
+    image: aegis-registration-local
+    command: ["smtp"]
+    environment: &env
+      AEGIS_ZONE: ${AEGIS_ZONE:-aega}
+      AEGIS_MAIL_IP: ${AEGIS_MAIL_IP:?Set the reachable server IPv4 address}
+    ports:
+      - "${AEGIS_MAIL_IP}:25:25"
+      - "${AEGIS_MAIL_IP}:443:443"
+    volumes:
+      - ./keys/admin.pub:/keys/admin.pub:ro
+      - ./keys/tls.pem:/keys/tls.pem:ro
+      - ./keys/tls.key:/keys/tls.key:ro
+      - state:/state
+      - queue:/var/spool/postfix
+  api:
+    image: aegis-registration-local
+    network_mode: service:smtp
+    depends_on: [smtp]
+    command: ["api"]
+    environment: *env
+    volumes:
+      - ./keys/admin.pub:/keys/admin.pub:ro
+      - ./keys/tls.pem:/keys/tls.pem:ro
+      - ./keys/tls.key:/keys/tls.key:ro
+      - state:/state
+      - ./keys/signing:/operator:ro
+  dns:
+    image: aegis-registration-local
+    depends_on: [smtp]
+    command: ["dns"]
+    environment: *env
+    ports:
+      - "${AEGIS_MAIL_IP}:53:53/udp"
+      - "${AEGIS_MAIL_IP}:53:53/tcp"
+    volumes:
+      - state:/state:ro
+volumes:
+  state:
+  queue:
