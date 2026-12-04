@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -29,6 +31,7 @@ type dialogKeys struct {
 	LegacyOut, LegacyIn []byte
 	Blocked             bool
 	Control             string // Message ID of the latest local revocation awaiting durable acknowledgement.
+	Invite              string // Durable hex invite frame awaiting a sealed link (auto-invite on first contact).
 }
 
 func randomBytes(size int) ([]byte, error) {
@@ -422,6 +425,32 @@ func (l *link) sendControl(id []byte, epoch uint64, blocked bool) error {
 		wire = append(wire, 0)
 	}
 	return l.exchange(7, wire, id)
+}
+
+// sendInvite delivers a signed invitation over the sealed channel (frame kind
+// 8). The payload is the exact bytes that Invite() base64-encodes:
+// 64-byte Ed25519 signature followed by the JSON invitation. A fresh random
+// token rides in the frame so the receiver ACKs it on kind 5 and exchange()
+// confirms delivery; the receiver applies its own replay checks. Peers on
+// older builds never answer with the matching ACK, so the durable invite
+// stays queued and is retried on the next sealed link.
+func (n *Node) newInvitePayload(id string) ([]byte, error) {
+	raw, e := n.Invite("")
+	if e != nil {
+		return nil, e
+	}
+	b, e := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(raw, InvitePrefix))
+	if e != nil || len(b) <= 64 {
+		return nil, invalid
+	}
+	return b[64:], nil
+}
+func (l *link) sendInvite(payload []byte) error {
+	var token [idBytes]byte
+	if _, err := rand.Read(token[:]); err != nil {
+		return err
+	}
+	return l.exchange(8, payload, token[:])
 }
 
 func validText(p []byte) bool {

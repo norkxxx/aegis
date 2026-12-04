@@ -84,6 +84,7 @@ type Node struct {
 	local      Identity
 	mu         sync.Mutex
 	closed     bool
+	inviteTTL  time.Duration // invitation lifetime, set via SetInviteTTL
 	inbox      []string
 	wg         sync.WaitGroup
 }
@@ -131,7 +132,7 @@ func newProfile(seed, cert, root []byte, addr string, check Authorize, path stri
 	if e != nil {
 		return nil, e
 	}
-	n := &Node{mail: m, wake: make(chan struct{}, 1), shutdown: make(chan struct{}), links: map[string]*link{}, endpoints: map[string]string{}, routes: make(map[string]string), activation: bytes.Clone(cert), authorize: check, listener: l, root: append([]byte(nil), root...), local: id}
+	n := &Node{mail: m, wake: make(chan struct{}, 1), shutdown: make(chan struct{}), links: map[string]*link{}, endpoints: map[string]string{}, routes: make(map[string]string), activation: bytes.Clone(cert), authorize: check, listener: l, root: append([]byte(nil), root...), local: id, inviteTTL: DefaultInviteTTL}
 	if path != "" {
 		n.history, e = openJournal(path+".history", seed)
 		if e != nil {
