@@ -1,0 +1,26 @@
+{
+  "project": "Aegis Messenger",
+  "version": "0.3.12",
+  "toolchain": {
+    "language": "C++23",
+    "linux": "GCC 14.2 / Qt 6.8.2 / CMake 3.31.6 / Ninja 1.12.1",
+    "windows": "MinGW-w64 GCC 14.2 POSIX / static OpenSSL 3.5.9",
+    "android": "NDK r30 / API 37 / build-tools 37.0.0 / OpenJDK 21",
+    "crypto": "OpenSSL 3.5.9",
+    "openpgp": "Go 1.25.1 / github.com/ProtonMail/go-crypto v1.5.2"
+  },
+  "checks": {
+    "host_ctest": "6/6",
+    "go_race": "TLS exchange, modified ciphertext rejection, offline enqueue, lost ACK and both endpoints restarting, recovery and recipient deduplication. Per-author key rotation and offline revocation across restart, legacy migration and block enforcement. Cold inbox without mounted profile, pinned peer authentication, authenticated event notifications, deduplication, delayed PIN import and reverse pull through the mux. Partial notification-write recovery after killing a separate receiver process, duplicate retries and expiring call priority over queued texts. Bidirectional PCM frames over authenticated TCP/TLS, explicit answer, stale action rejection, hangup, block, and queued calls imported on unlock.",
+    "android": "Signed arm64 preview package with versionCode 312. Same preview signer, APK aligned.",
+    "windows": "PE32+ x64 GUI and admin built, imports inspected",
+    "github": "Existing enrollment and authorization protocol retained. No live repo mutation during release verification.",
+    "platform_acceptance": "No physical Android/Windows WAN pairing, GUI installation or real residential router acceptance run.",
+    "port_mapping": "Loopback UDP NAT-PMP, short leases, assigned port preference, gateway change, renewal across receiver restart, active TLS route replacement and delivery to a locked recipient after the original forwarding lease expired.",
+    "offline_backlog": "Locked recipient with one-way reachability retrieved 27 queued messages. Verified order, durable acknowledgments, retry after a cut in the second batch and mixed 0.3.8/0.3.9 workers in both roles.",
+    "ringing_restart": "Ringing on live TLS, closing recipient profile, recovery via standalone sealed inbox process, process restart, duplicate unlock, explicit answer, two-way synthetic audio and hangup.",
+    "admin_registry": "Pending/issued projection, legacy name repair, revoked and unverifiable states, archive and name atomicity, pagination and pinned reads, decryption and tampering tests. Simulated GitHub.",
+    "wan_return": "Reproduced 0.3.11 waiting with a working incoming connection. Eight repetitions of six race-instrumented tests cover live text without a callback address, cold replay without duplicates, fresh endpoint after concurrent old-route failure, scoped IPv6 invitation, locked receive, reverse pull and NAT port renewal. No physical two-ISP test."
+  },
+  "scope": "Queued text delivery over an existing incoming peer session and recovery when the stored WAN endpoint is obsolete."
+}

@@ -1,0 +1,14 @@
+get_filename_component(AEGIS_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+
+set(ANDROID_ABI arm64-v8a CACHE STRING "" FORCE)
+set(ANDROID_PLATFORM android-28 CACHE STRING "" FORCE)
+set(ANDROID_STL c++_static CACHE STRING "" FORCE)
+set(PKG_CONFIG_EXECUTABLE /bin/false CACHE FILEPATH "" FORCE)
+
+set(OPENSSL_ROOT_DIR "${AEGIS_ROOT}/toolchain/android/openssl-arm64" CACHE PATH "" FORCE)
+set(OPENSSL_INCLUDE_DIR "${OPENSSL_ROOT_DIR}/include" CACHE PATH "" FORCE)
+set(OPENSSL_SSL_LIBRARY "${OPENSSL_ROOT_DIR}/lib/libssl.a" CACHE FILEPATH "" FORCE)
+set(OPENSSL_CRYPTO_LIBRARY "${OPENSSL_ROOT_DIR}/lib/libcrypto.a" CACHE FILEPATH "" FORCE)
+set(OPENSSL_USE_STATIC_LIBS TRUE CACHE BOOL "" FORCE)
+
+include("${AEGIS_ROOT}/toolchain/android-ndk/build/cmake/android.toolchain.cmake")

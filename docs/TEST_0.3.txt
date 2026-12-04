@@ -1,0 +1,280 @@
+0.3.12 · 2026-12-04
+The 0.3.11 baseline stalled with an incoming authenticated link, no callback address and no separate mailbox listener. With the fix, the sender receives an acknowledgment, persistence survives restart and cold replay produces no extra notice or row. Tested a new endpoint racing a stale reconnect and a scoped IPv6 invitation. Six targeted peer tests passed eight times each with the race detector. Full Go race suite and 6/6 CTest passed. Both binaries packaged; hardware WAN acceptance pending.
+
+0.3.11 · 2026-12-04
+Windows native admin registry, separate request/device tables. Host CTest 6/6. All Go packages passed under the race detector. Checked paginated Git index on an HTTP fixture, encrypted archival copy and rejection of a wrong key or modified branch, preservation of first archive on retry, revoked and invalid rows. Windows x64 admin imports COMCTL32 and libaegispgp. Android arm64 versionCode 311, original preview signer, ZIP alignment passed. No live operator repository writes or physical Windows GUI test.
+
+0.3.10 verification on 2026-12-04
+Baseline 0.3.9 lost the pending outgoing call when the recipient locked the profile during ringing. The new regression closes the active chat before answering and restarts the independent inbox process. It checks the original 90-second deadline, both durable notification texts, a simultaneous queued message, two successive profile opens, explicit answer, two-way synthetic audio, hangup and no replay after reopening. Four runs of each of the three voice tests under the Go race detector.
+Android APK arm64 versionCode 310. Same preview signer, ZIP alignment passed, packaged manifest contains RECORD_AUDIO and the direct-boot-aware :inbox service and boot receiver. Both Windows executables are x64 PE; client imports WinMM capture/playback and system alert APIs. No physical Windows/Android pair, WAN, microphone, audible ringtone or OS reboot test.
+=== RUN   TestRingingCallAcrossReceiverRestart
+--- PASS: TestRingingCallAcrossReceiverRestart (0.35s)
+=== RUN   TestDirectVoiceDuplexConsentAndEnd
+--- PASS: TestDirectVoiceDuplexConsentAndEnd (3.12s)
+=== RUN   TestVoiceFromLockedInbox
+--- PASS: TestVoiceFromLockedInbox (0.07s)
+=== RUN   TestRingingCallAcrossReceiverRestart
+--- PASS: TestRingingCallAcrossReceiverRestart (0.18s)
+=== RUN   TestDirectVoiceDuplexConsentAndEnd
+--- PASS: TestDirectVoiceDuplexConsentAndEnd (2.99s)
+=== RUN   TestVoiceFromLockedInbox
+--- PASS: TestVoiceFromLockedInbox (0.06s)
+=== RUN   TestRingingCallAcrossReceiverRestart
+--- PASS: TestRingingCallAcrossReceiverRestart (0.29s)
+=== RUN   TestDirectVoiceDuplexConsentAndEnd
+--- PASS: TestDirectVoiceDuplexConsentAndEnd (3.07s)
+=== RUN   TestVoiceFromLockedInbox
+--- PASS: TestVoiceFromLockedInbox (0.09s)
+=== RUN   TestRingingCallAcrossReceiverRestart
+--- PASS: TestRingingCallAcrossReceiverRestart (0.23s)
+=== RUN   TestDirectVoiceDuplexConsentAndEnd
+--- PASS: TestDirectVoiceDuplexConsentAndEnd (1.37s)
+=== RUN   TestVoiceFromLockedInbox
+--- PASS: TestVoiceFromLockedInbox (0.11s)
+PASS
+ok  	aegis.local/pgp/peer	12.995s
+
+ok  	aegis.local/pgp	6.337s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+ok  	aegis.local/pgp/mailbox	1.016s
+ok  	aegis.local/pgp/peer	33.699s
+
+Internal ctest changing into directory: <workspace>/work/build-qa
+Test project <workspace>/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    9.83 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #3: aegis-presence-e2e ...............   Passed    6.74 sec
+    Start 5: aegis-mobile-management
+3/5 Test #5: aegis-mobile-management ..........   Passed    5.02 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.08 sec
+5/5 Test #2: aegis-registration-mail ..........   Passed   22.59 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  22.59 sec
+
+0.3.9 verification on 2026-12-04
+A returning recipient was the only peer with a dialable address. Closed primary profiles, two loopback TCP workers. Baseline 0.3.8 received 8 of 27 messages after 15 seconds. The 0.3.9 regression checked all 27 sealed packets, ordered cleartext after unlock, notifications and durable receipts after restart. A second test cut TCP at the ninth durable receive and checked recovery without duplicate text or notifications. A third test delivered 71 messages across the 64-envelope connection limit. Mixed-version checks linked the previous release's mailbox implementation in the client and server roles.
+Signed Android arm64 preview versionCode 309, zip alignment checked. Windows x64 native client and admin cross-built. No physical operating system reboot or live residential WAN test.
+=== RUN   TestReturningRecipientDrainsOfflineHistory
+    mailbox_backlog_test.go:84: 27 offline messages received and acknowledged in 53.33365ms
+--- PASS: TestReturningRecipientDrainsOfflineHistory (0.22s)
+=== RUN   TestBurstRecoversDroppedAcknowledgment
+--- PASS: TestBurstRecoversDroppedAcknowledgment (0.23s)
+=== RUN   TestReturningRecipientDrainsOfflineHistory
+    mailbox_backlog_test.go:84: 27 offline messages received and acknowledged in 55.00847ms
+--- PASS: TestReturningRecipientDrainsOfflineHistory (0.21s)
+=== RUN   TestBurstRecoversDroppedAcknowledgment
+--- PASS: TestBurstRecoversDroppedAcknowledgment (0.20s)
+=== RUN   TestReturningRecipientDrainsOfflineHistory
+    mailbox_backlog_test.go:84: 27 offline messages received and acknowledged in 52.769831ms
+--- PASS: TestReturningRecipientDrainsOfflineHistory (0.20s)
+=== RUN   TestBurstRecoversDroppedAcknowledgment
+--- PASS: TestBurstRecoversDroppedAcknowledgment (0.29s)
+=== RUN   TestReturningRecipientDrainsOfflineHistory
+    mailbox_backlog_test.go:84: 27 offline messages received and acknowledged in 51.847869ms
+--- PASS: TestReturningRecipientDrainsOfflineHistory (0.19s)
+=== RUN   TestBurstRecoversDroppedAcknowledgment
+--- PASS: TestBurstRecoversDroppedAcknowledgment (0.21s)
+PASS
+ok  	aegis.local/pgp/peer	2.768s
+
+=== RUN   TestMixedReleaseOfflineQueue
+=== RUN   TestMixedReleaseOfflineQueue/0.3.8
+=== RUN   TestMixedReleaseOfflineQueue/0.3.9
+--- PASS: TestMixedReleaseOfflineQueue (0.33s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.8 (0.17s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.9 (0.16s)
+=== RUN   TestMixedReleaseOfflineQueue
+=== RUN   TestMixedReleaseOfflineQueue/0.3.8
+=== RUN   TestMixedReleaseOfflineQueue/0.3.9
+--- PASS: TestMixedReleaseOfflineQueue (0.31s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.8 (0.15s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.9 (0.16s)
+=== RUN   TestMixedReleaseOfflineQueue
+=== RUN   TestMixedReleaseOfflineQueue/0.3.8
+=== RUN   TestMixedReleaseOfflineQueue/0.3.9
+--- PASS: TestMixedReleaseOfflineQueue (0.31s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.8 (0.15s)
+    --- PASS: TestMixedReleaseOfflineQueue/0.3.9 (0.15s)
+PASS
+ok  	aegis.local/pgp/peer	1.962s
+
+ok  	aegis.local/pgp	6.292s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+ok  	aegis.local/pgp/mailbox	1.021s
+ok  	aegis.local/pgp/peer	31.869s
+
+Internal ctest changing into directory: <workspace>/work/build-qa
+Test project <workspace>/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    7.19 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #2: aegis-registration-mail ..........   Passed   11.05 sec
+    Start 5: aegis-mobile-management
+3/5 Test #3: aegis-presence-e2e ...............   Passed    5.50 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.07 sec
+5/5 Test #5: aegis-mobile-management ..........   Passed    4.56 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  15.62 sec
+
+0.3.8 verification on 2026-12-04
+Each of the three new regressions ran four times under the Go race detector. Loopback NAT-PMP returned a six-second lease. Tests checked renewal at half-life, reassigned port reuse, receiver restart, a different gateway, reconnect and retries. A TCP proxy with an expired mapping rejected a background delivery, then a renewed mapping passed a sealed message to a closed profile. The notification contained only its type and sender. An active conversation kept its original TLS link while the contact route changed after a successful identity check. A different certified peer at the new address was rejected.
+Android arm64 preview package versionCode 308. APK alignment verified, v3 signing certificate SHA-256 184944bcdf7005247ece709135817a08b219f63bf53349997424ba98a25c1175. Windows x64 native client and admin cross-built. No operating system reboot or live residential WAN test.
+ok  	aegis.local/pgp	5.697s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+ok  	aegis.local/pgp/mailbox	1.013s
+ok  	aegis.local/pgp/peer	23.257s
+
+Internal ctest changing into directory: <workspace>/work/build-qa
+Test project <workspace>/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    7.65 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #3: aegis-presence-e2e ...............   Passed    6.29 sec
+    Start 5: aegis-mobile-management
+3/5 Test #5: aegis-mobile-management ..........   Passed    4.56 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.10 sec
+5/5 Test #2: aegis-registration-mail ..........   Passed   22.44 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  22.45 sec
+
+0.3.7 verification on 2026-12-04
+12 direct voice trials and 12 locked-recipient trials on loopback TCP/TLS 1.3. Direct tests send different 16 kHz PCM tones simultaneously for 60 frames per side and check their contents and order. Explicit acceptance, wrong call token, rejection, hangup and persistent contact block checked. The locked recipient pulls the signed offer through the sender's reachable inbox, reopens its profile and answers over the automatically restored route.
+Android arm64 preview versionCode 307, RECORD_AUDIO, alignment verified, v3 signing certificate SHA-256 184944bcdf7005247ece709135817a08b219f63bf53349997424ba98a25c1175. Win64 GUI imports WINMM waveInOpen and waveOutWrite. Device microphones and speakers, sound quality, OS reboot and real WAN reachability untested.
+ok  	aegis.local/pgp	6.165s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+ok  	aegis.local/pgp/mailbox	1.020s
+ok  	aegis.local/pgp/peer	24.912s
+
+Internal ctest changing into directory: <workspace>/work/build-qa
+Test project <workspace>/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    7.37 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #2: aegis-registration-mail ..........   Passed   12.01 sec
+    Start 5: aegis-mobile-management
+3/5 Test #3: aegis-presence-e2e ...............   Passed    5.88 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.07 sec
+5/5 Test #5: aegis-mobile-management ..........   Passed    4.56 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  16.57 sec
+
+0.3.6 verification on 2026-12-04
+Receiver forced down during a partial write in a separate Linux process. Simulated storage failure, restarted worker, repeated the transfer, checked one message, one call alert, and one recovered chat entry. Active call ahead of a backlog of 20 texts, expired call discarded. Real TCP on loopback. OS reboot, OS-rendered notifications and cross-network hardware delivery unverified.
+APK versionCode 306, arm64-v8a, ZIP alignment passed; v3 signer SHA-256 184944bcdf7005247ece709135817a08b219f63bf53349997424ba98a25c1175. Windows client and admin PE32+ x86-64.
+=== RUN   TestReceiverProcessRestartDuringDelivery
+--- PASS: TestReceiverProcessRestartDuringDelivery (0.09s)
+=== RUN   TestReceiverProcessRestartDuringDelivery
+--- PASS: TestReceiverProcessRestartDuringDelivery (0.08s)
+=== RUN   TestReceiverProcessRestartDuringDelivery
+--- PASS: TestReceiverProcessRestartDuringDelivery (0.09s)
+=== RUN   TestReceiverProcessRestartDuringDelivery
+--- PASS: TestReceiverProcessRestartDuringDelivery (0.08s)
+PASS
+ok  	aegis.local/pgp/peer	1.355s
+
+ok  	aegis.local/pgp	6.098s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+ok  	aegis.local/pgp/mailbox	1.025s
+ok  	aegis.local/pgp/peer	21.652s
+
+Internal ctest changing into directory: <workspace>/work/build-qa
+Test project <workspace>/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    6.97 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #2: aegis-registration-mail ..........   Passed   10.83 sec
+    Start 5: aegis-mobile-management
+3/5 Test #3: aegis-presence-e2e ...............   Passed    5.30 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.07 sec
+5/5 Test #5: aegis-mobile-management ..........   Passed    4.63 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  15.46 sec
+
+
+0.3.5 verification on the host. Cold inbox with profile directory removed, real loopback TCP, PIN-gated profile reopen simulated by the fixture. APK alignment and signer verified. No physical WAN pairing, OS restart or OS notification display test.
+
+Internal ctest changing into directory: /workspace/scratch/4cfc239e27ed/work/build-qa
+Test project /workspace/scratch/4cfc239e27ed/work/build-qa
+    Start 2: aegis-registration-mail
+    Start 4: aegis-block-e2e
+1/5 Test #4: aegis-block-e2e ..................   Passed    7.92 sec
+    Start 3: aegis-presence-e2e
+2/5 Test #2: aegis-registration-mail ..........   Passed   12.76 sec
+    Start 5: aegis-mobile-management
+3/5 Test #3: aegis-presence-e2e ...............   Passed    5.88 sec
+    Start 1: aegis-core
+4/5 Test #1: aegis-core .......................   Passed    0.09 sec
+5/5 Test #5: aegis-mobile-management ..........   Passed    4.83 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  17.60 sec
+
+=== RUN   TestConcurrentNameIssuance
+--- PASS: TestConcurrentNameIssuance (0.03s)
+=== RUN   TestEncryptedGitIntake
+--- PASS: TestEncryptedGitIntake (0.02s)
+=== RUN   TestUnconfiguredRegistration
+--- PASS: TestUnconfiguredRegistration (0.00s)
+=== RUN   TestStatusLease
+--- PASS: TestStatusLease (0.01s)
+=== RUN   TestNativeProfiles
+--- PASS: TestNativeProfiles (6.19s)
+PASS
+ok  	aegis.local/pgp	7.285s
+?   	aegis.local/pgp/cmd/mail-signer	[no test files]
+?   	aegis.local/pgp/mailbox	[no test files]
+=== RUN   TestAuthorKeyRevokeOfflineRotateAndBlock
+--- PASS: TestAuthorKeyRevokeOfflineRotateAndBlock (6.84s)
+=== RUN   TestLegacyTranscriptReencryptedBeforeRevocation
+--- PASS: TestLegacyTranscriptReencryptedBeforeRevocation (0.00s)
+=== RUN   TestDirectDuplexWithPersistedConversation
+--- PASS: TestDirectDuplexWithPersistedConversation (0.02s)
+=== RUN   TestInviteIntegrityAndExpiry
+--- PASS: TestInviteIntegrityAndExpiry (0.01s)
+=== RUN   TestHistoryRejectsWrongKeyAndCorruption
+--- PASS: TestHistoryRejectsWrongKeyAndCorruption (0.00s)
+=== RUN   TestLocalRouterMapping
+--- PASS: TestLocalRouterMapping (0.00s)
+=== RUN   TestColdMailboxWithoutVault
+--- PASS: TestColdMailboxWithoutVault (0.07s)
+=== RUN   TestMailboxProxyReversePullAndLockedRevocation
+--- PASS: TestMailboxProxyReversePullAndLockedRevocation (0.07s)
+=== RUN   TestOfflineQueueLostAckAndRestart
+--- PASS: TestOfflineQueueLostAckAndRestart (13.55s)
+=== RUN   TestDirectEncryptedChat
+    peer_test.go:79: 4398 bytes captured, plaintext absent
+--- PASS: TestDirectEncryptedChat (0.05s)
+=== RUN   TestModifiedCiphertextRejected
+=== RUN   TestModifiedCiphertextRejected/aegis-chat/1
+=== RUN   TestModifiedCiphertextRejected/aegis-direct/2
+=== RUN   TestModifiedCiphertextRejected/aegis-direct/3
+=== RUN   TestModifiedCiphertextRejected/aegis-direct/4
+--- PASS: TestModifiedCiphertextRejected (0.04s)
+    --- PASS: TestModifiedCiphertextRejected/aegis-chat/1 (0.01s)
+    --- PASS: TestModifiedCiphertextRejected/aegis-direct/2 (0.01s)
+    --- PASS: TestModifiedCiphertextRejected/aegis-direct/3 (0.01s)
+    --- PASS: TestModifiedCiphertextRejected/aegis-direct/4 (0.01s)
+PASS
+ok  	aegis.local/pgp/peer	21.684s

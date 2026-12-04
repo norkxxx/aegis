@@ -1,0 +1,11 @@
+[Unit]
+Description=Aegis device presence
+
+[Socket]
+ListenStream=7443
+Accept=yes
+MaxConnections=32
+MaxConnectionsPerSource=8
+
+[Install]
+WantedBy=sockets.target

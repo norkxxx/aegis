@@ -1,0 +1,22 @@
+[Unit]
+Description=Aegis presence connection
+
+[Service]
+User=aegis-presence
+Group=aegis-presence
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+ExecStart=/opt/aegis/bin/aegis-presenced /etc/aegis/service.pem /etc/aegis/service.key /etc/aegis/admin.pub /var/lib/aegis-presence
+Environment=LD_LIBRARY_PATH=/opt/aegis/lib
+StateDirectory=aegis-presence
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RuntimeMaxSec=15
