@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -425,6 +426,62 @@ func (l *link) sendControl(id []byte, epoch uint64, blocked bool) error {
 		wire = append(wire, 0)
 	}
 	return l.exchange(7, wire, id)
+}
+
+// QueueInvite durably stores a signed invitation for a peer so the outbox
+// worker can deliver it over the first sealed TLS link (auto-invite when the
+// user finds somebody by name). The payload is exactly what unpack() consumes:
+// the InvitePrefix string. Re-queueing replaces the previous pending invite.
+func (n *Node) QueueInvite(id, raw string) error {
+	if len(id) != 12 || !strings.HasPrefix(raw, InvitePrefix) || len(raw) > 6000 {
+		return invalid
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	j := n.history
+	if n.closed || j == nil {
+		return invalid
+	}
+	k := j.keys[id]
+	if k.Blocked || k.Invite == raw {
+		return nil
+	}
+	k.Invite = raw
+	if e := j.setKeys(id, k); e != nil {
+		return e
+	}
+	n.notifyOutbox()
+	return nil
+}
+
+// applyInviteFrame handles an inbound kind-8 frame: the signed invitation
+// bytes (signature + JSON, as produced by newInvitePayload). Trust is derived
+// only from the pinned certificate of the sealed connection — the sender must
+// be the very device we are talking to — and from unpack()'s full validation
+// (Ed25519 signature, expiry window, public endpoints). Applying the invite
+// just records the route; no user data crosses the frame.
+func (n *Node) applyInviteFrame(who Identity, body []byte) error {
+	raw := string(append([]byte(InvitePrefix), body...))
+	v, e := n.unpack(raw)
+	if e != nil || v.Device != who.Device {
+		return invalid
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.closed {
+		return invalid
+	}
+	for _, s := range v.Endpoints {
+		host, _, e := net.SplitHostPort(s)
+		if e != nil {
+			continue
+		}
+		n.remember(who.Device, host)
+	}
+	if n.endpoints[who.Device] == "" && len(v.Endpoints) > 0 {
+		n.endpoints[who.Device] = v.Endpoints[0]
+	}
+	return nil
 }
 
 // sendInvite delivers a signed invitation over the sealed channel (frame kind

@@ -267,6 +267,13 @@ func operate(op string, a [][]byte) ([]byte, error) {
 			if raw == nil || isRevoked(id, issuer, raw) {
 				return nil, unknownContact
 			}
+			// Auto-invite: the user found this contact by name/ID, so queue our
+			// signed invitation for delivery over the first sealed link. The
+			// invite rides the same durable encrypted key-store as messages and
+			// is verified end-to-end (Ed25519 + pinned certificate) on receipt.
+			if inv, e := n.Invite(""); e == nil {
+				_ = n.QueueInvite(id, inv)
+			}
 			return n.ContactResult(peer.Identity{Device: id, Alias: query}, false)
 		}
 		if op == "deliver" {
