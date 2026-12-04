@@ -1,3 +1,5 @@
+//go:build cgo
+
 // OpenPGP adapter for the existing installation X25519 key and operator key.
 package main
 
