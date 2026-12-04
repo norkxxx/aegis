@@ -251,6 +251,28 @@ func (n *Node) connect(addr, id string) (Identity, error) {
 	n.mu.Unlock()
 	return a.who, a.err
 }
+// connectHost tries every port this installation is known to answer on. The
+// well-known ports carry no trust: the pinned TLS certificate verified inside
+// dialPeer is what binds an answer to a peer identity, so scanning our own
+// fixed candidate set can never attach a conversation to a wrong listener.
+func (n *Node) connectHost(host, id string) (Identity, string, error) {
+	var last error = Unreachable
+	tried := make(map[string]bool)
+	for _, port := range append(n.ListenPorts(), DialablePorts("")...) {
+		if port == "" || tried[port] {
+			continue
+		}
+		tried[port] = true
+		target := net.JoinHostPort(host, port)
+		who, err := n.connect(target, id)
+		if err == nil {
+			return who, target, nil
+		}
+		last = err
+	}
+	return Identity{}, "", last
+}
+
 func (n *Node) dialPeer(addr, id string) (Identity, error) {
 	cfg := n.conf.Clone()
 	cfg.NextProtos = []string{duplex}

@@ -12,7 +12,7 @@ import (
 
 const mappingConfig = "mapping-request"
 const mappingResult = "mapping-status"
-const inboxPort uint16 = 43119
+const inboxPort uint16 = ChatPort
 
 // The foreground writes the user's most recent invitation. Only the receiver
 // owning the listening socket writes the renewal result. Revisions prevent a

@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"net"
 	"sort"
 	"strings"
 	"time"
@@ -152,7 +151,7 @@ func (n *Node) attempt(item queuedItem) error {
 	l := n.live(item.peer)
 	if l == nil {
 		if host != "" {
-			_, _ = n.connect(net.JoinHostPort(host, "43119"), item.peer)
+			_, _, _ = n.connectHost(host, item.peer)
 		}
 		if l = n.live(item.peer); l == nil {
 			_, addr, err := n.Locate(item.peer)
