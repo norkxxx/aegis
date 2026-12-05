@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"net"
 	"sort"
 	"strings"
 	"time"
@@ -108,6 +107,11 @@ type queuedItem struct {
 	id, peer string
 }
 
+const (
+	inviteItem = -2 // synthetic index: durable auto-invite awaiting a sealed link
+	controlItem = -1 // synthetic index: durable block/unblock command
+)
+
 func (n *Node) nextItems() []queuedItem {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -126,7 +130,11 @@ func (n *Node) nextItems() []queuedItem {
 	}
 	for who, k := range j.keys {
 		if k.Control != "" {
-			first[who] = queuedItem{-1, k.Control, who}
+			first[who] = queuedItem{controlItem, k.Control, who}
+			continue
+		}
+		if k.Invite != "" {
+			first[who] = queuedItem{inviteItem, k.Invite, who}
 		}
 	}
 	out := make([]queuedItem, 0, len(first))
@@ -152,7 +160,7 @@ func (n *Node) attempt(item queuedItem) error {
 	l := n.live(item.peer)
 	if l == nil {
 		if host != "" {
-			_, _ = n.connect(net.JoinHostPort(host, "43119"), item.peer)
+			_, _, _ = n.connectHost(host, item.peer)
 		}
 		if l = n.live(item.peer); l == nil {
 			_, addr, err := n.Locate(item.peer)
@@ -169,6 +177,9 @@ func (n *Node) attempt(item queuedItem) error {
 	}
 	if l == nil || l.conn.ConnectionState().NegotiatedProtocol != sealedChat {
 		return errors.New("recipient needs Aegis 0.3.4")
+	}
+	if item.index == inviteItem {
+		return n.attemptInvite(item.peer, l)
 	}
 	token, e := hex.DecodeString(item.id)
 	if e != nil {
@@ -229,6 +240,33 @@ func (n *Node) attempt(item queuedItem) error {
 		return nil
 	}
 	return j.append(historyLine{Contact: m.Contact, ID: item.id, Delivery: "confirmed", Mine: true, At: time.Now().UnixMilli()})
+}
+
+// attemptInvite sends the durably queued signed invitation over an established
+// sealed link. The payload is freshly generated so a long queue never ships a
+// stale route; exchange() confirms delivery through the frame's random token
+// ACK on kind 5 before the queue entry is retired. Peers that predate frame
+// kind 13 close the link or stay silent, so the invite simply remains queued
+// for the next connection.
+func (n *Node) attemptInvite(id string, l *link) error {
+	payload, e := n.newInvitePayload(id)
+	if e != nil {
+		return e
+	}
+	if e = l.sendInvite(payload); e != nil {
+		return e
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.closed {
+		return invalid
+	}
+	k := n.history.keys[id]
+	if k.Invite == "" {
+		return nil
+	}
+	k.Invite = ""
+	return n.history.setKeys(id, k)
 }
 func (n *Node) dispatch() {
 	defer n.wg.Done()

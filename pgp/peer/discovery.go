@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"net"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,7 +15,7 @@ import (
 // A reply binds that challenge to an admin-certified signing key.
 var Unreachable = errors.New("Собеседник недоступен. Для первого подключения через интернет вставьте его приглашение в поиск.")
 
-const discoverPort = 43120
+const discoverPort = DiscoverPort
 
 // Bound response size to the request size on this UDP broadcast service.
 const querySize = 1024
@@ -100,10 +101,20 @@ func (n *Node) Locate(id string) (Identity, string, error) {
 	}
 	n.mu.Lock()
 	remote := n.endpoints[id]
+	saved := n.routes[id]
 	n.mu.Unlock()
 	if remote != "" {
 		if who, err := n.connect(remote, id); err == nil {
 			return who, remote, nil
+		}
+	}
+	// A saved WAN host from an earlier session is a valid direct target even when
+	// no signed invitation recorded it as a full endpoint. LAN peers are covered by
+	// the broadcast below; this closes the internet-only gap where the route
+	// survived in the journal but the invite-derived endpoint did not.
+	if saved != "" && saved != remote {
+		if who, target, err := n.connectHost(saved, id); err == nil {
+			return who, target, nil
 		}
 	}
 	nonce := make([]byte, 16)
@@ -162,7 +173,7 @@ func (n *Node) Locate(id string) (Identity, string, error) {
 			}
 			host := src.IP.String()
 			n.remember(id, host)
-			return who, net.JoinHostPort(host, "43119"), nil
+			return who, net.JoinHostPort(host, strconv.Itoa(ChatPort)), nil
 		}
 	}
 	return Identity{}, "", Unreachable
@@ -199,5 +210,11 @@ func (n *Node) SendTo(id, msg string) error {
 		}
 		return n.Send(addr, id, msg)
 	}
-	return n.Send(net.JoinHostPort(host, "43119"), id, msg)
+	if _, target, e := n.connectHost(host, id); e == nil {
+if l := n.live(id); l != nil {
+return l.send(msg)
+}
+return n.Send(target, id, msg)
+}
+return n.Send(net.JoinHostPort(host, strconv.Itoa(ChatPort)), id, msg)
 }

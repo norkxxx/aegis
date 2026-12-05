@@ -1,6 +1,6 @@
 module aegis.local/pgp
 
-go 1.25.1
+go 1.25
 
 require (
 	github.com/ProtonMail/go-crypto v1.5.2

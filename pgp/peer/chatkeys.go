@@ -5,12 +5,15 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -29,6 +32,7 @@ type dialogKeys struct {
 	LegacyOut, LegacyIn []byte
 	Blocked             bool
 	Control             string // Message ID of the latest local revocation awaiting durable acknowledgement.
+	Invite              string // Durable hex invite frame awaiting a sealed link (auto-invite on first contact).
 }
 
 func randomBytes(size int) ([]byte, error) {
@@ -422,6 +426,99 @@ func (l *link) sendControl(id []byte, epoch uint64, blocked bool) error {
 		wire = append(wire, 0)
 	}
 	return l.exchange(7, wire, id)
+}
+
+// QueueInvite durably stores a signed invitation for a peer so the outbox
+// worker can deliver it over the first sealed TLS link (auto-invite when the
+// user finds somebody by name). The payload is exactly what unpack() consumes:
+// the InvitePrefix string. Re-queueing replaces the previous pending invite.
+func (n *Node) QueueInvite(id, raw string) error {
+	if len(id) != 12 || !strings.HasPrefix(raw, InvitePrefix) || len(raw) > 6000 {
+		return invalid
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	j := n.history
+	if n.closed || j == nil {
+		return invalid
+	}
+	k := j.keys[id]
+	if k.Blocked || k.Invite == raw {
+		return nil
+	}
+	k.Invite = raw
+	if e := j.setKeys(id, k); e != nil {
+		return e
+	}
+	n.notifyOutbox()
+	return nil
+}
+
+// applyInviteFrame handles an inbound kind-13 frame: the base64 invitation
+// body (signature + JSON, as produced by newInvitePayload). Trust is derived
+// only from the pinned certificate of the sealed connection — the sender must
+// be the very device we are talking to — and from unpack()'s full validation
+// (Ed25519 signature, expiry window, public endpoints). Applying the invite
+// just records the route; no user data crosses the frame.
+func (n *Node) applyInviteFrame(who Identity, body []byte) error {
+	raw := string(append([]byte(InvitePrefix), body...))
+	v, e := n.unpack(raw)
+	if e != nil || v.Device != who.Device {
+		return invalid
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.closed {
+		return invalid
+	}
+	for _, s := range v.Endpoints {
+		host, _, e := net.SplitHostPort(s)
+		if e != nil {
+			continue
+		}
+		n.remember(who.Device, host)
+	}
+	if n.endpoints[who.Device] == "" && len(v.Endpoints) > 0 {
+		n.endpoints[who.Device] = v.Endpoints[0]
+	}
+	return nil
+}
+
+// Frame kinds are wire constants shared by both directions of the sealed
+// chat protocol. Voice frames historically occupy 8..12 (see voice.go), so
+// invitations use 13. Numbers must never be reused or renumbered: peers on
+// older builds silently ignore unknown kinds, which keeps the durable invite
+// queued for retry instead of corrupting an existing stream.
+const (
+	sealMessage byte = 6
+	sealControl byte = 7
+	inviteFrame byte = 13
+)
+
+// sendInvite delivers a signed invitation over the sealed channel (kind 13).
+// The payload is the exact bytes that Invite() base64-encodes: 64-byte
+// Ed25519 signature followed by the JSON invitation. A fresh random token
+// rides in the frame so the receiver ACKs it on kind 5 and exchange()
+// confirms delivery; the receiver applies its own replay checks. Peers on
+// older builds never answer with the matching ACK, so the durable invite
+// stays queued and is retried on the next sealed link.
+func (n *Node) newInvitePayload(id string) ([]byte, error) {
+	raw, e := n.Invite("")
+	if e != nil {
+		return nil, e
+	}
+	b, e := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(raw, InvitePrefix))
+	if e != nil || len(b) <= 64 {
+		return nil, invalid
+	}
+	return b, nil
+}
+func (l *link) sendInvite(payload []byte) error {
+	var token [idBytes]byte
+	if _, err := rand.Read(token[:]); err != nil {
+		return err
+	}
+	return l.exchange(inviteFrame, payload, token[:])
 }
 
 func validText(p []byte) bool {
