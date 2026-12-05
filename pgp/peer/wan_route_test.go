@@ -3,7 +3,9 @@ package peer
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"net"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -18,9 +20,14 @@ func TestWANDeliveryViaSavedRoute(t *testing.T) {
 	as, ac := profileKeys(t, root, "Анна", "WANAAAAAaaaa")
 	bs, bc := profileKeys(t, root, "Виктор", "WANBBBBBbbbb")
 
-	a, e := NewProfile(as, ac, pub, "127.0.0.1:0", nil, filepath.Join(t.TempDir(), "a"))
+	// Simulate what an inbound WAN contact leaves behind: B remembers only
+	// A's host IP (no port), learned from the source address of a connection
+	// A made to B. No live link, no endpoint entry. Node A is pinned onto the
+	// well-known chat port so the saved-route fallback dials exactly the
+	// production WAN target (host + ChatPort).
+	a, e := NewProfile(as, ac, pub, net.JoinHostPort("127.0.0.1", strconv.Itoa(ChatPort)), nil, filepath.Join(t.TempDir(), "a"))
 	if e != nil {
-		t.Fatal(e)
+		t.Skipf("cannot bind the well-known chat port in this environment: %v", e)
 	}
 	defer a.Close()
 	b, e := NewProfile(bs, bc, pub, "127.0.0.1:0", nil, filepath.Join(t.TempDir(), "b"))
@@ -29,9 +36,9 @@ func TestWANDeliveryViaSavedRoute(t *testing.T) {
 	}
 	defer b.Close()
 
-	// Simulate what an inbound WAN contact leaves behind: B remembers only
-	// A's host IP (no port), learned from the source address of a connection
-	// A made to B. No live link, no endpoint entry.
+	if !hasPort(a, ChatPort) {
+		t.Fatalf("node A does not listen on the well-known chat port %d", ChatPort)
+	}
 	b.remember(a.Device(), hostOnly(a.Addr()))
 	b.mu.Lock()
 	route := b.routes[a.Device()]
@@ -58,6 +65,17 @@ func TestWANDeliveryViaSavedRoute(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	t.Fatal("message did not reach the peer timeline")
+}
+
+// hasPort reports whether the node accepts inbound connections on port.
+func hasPort(n *Node, port int) bool {
+	want := strconv.Itoa(port)
+	for _, p := range n.ListenPorts() {
+		if p == want {
+			return true
+		}
+	}
+	return false
 }
 
 // hostOnly strips any :port suffix from a host:port string.
