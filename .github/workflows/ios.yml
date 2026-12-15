@@ -7,12 +7,12 @@ permissions:
   contents: read
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   iphone:
     if: github.repository == 'norkxxx/aegis' && github.ref == 'refs/heads/ios-1.0.2'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
