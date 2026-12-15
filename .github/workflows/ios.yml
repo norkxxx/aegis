@@ -29,7 +29,7 @@ jobs:
       - name: Verify and unpack the iPhone sources
         working-directory: .
         run: |
-          echo "c777588c0242fc78773448d5410328d2560421fc6621afb373f75e986f492902  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
+          echo "b56d5bdf679026b816e21b6f678eece4056a04884c4c05cf14195acf88dd449a  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
           unzip -q Aegis-1.0.2-iPhone-src.zip
       - uses: actions/setup-go@v7
         with:
