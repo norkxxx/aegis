@@ -3,6 +3,7 @@ name: Aegis iOS 1.0.2
   workflow_dispatch:
   push:
     branches: [ios-1.0.2]
+    paths: [Aegis-1.0.2-iPhone-src.zip]
 permissions:
   contents: read
 concurrency:
@@ -12,7 +13,7 @@ concurrency:
 jobs:
   iphone:
     if: github.repository == 'norkxxx/aegis' && github.ref == 'refs/heads/ios-1.0.2'
-    runs-on: ${{ matrix.mode == 'device' && 'macos-15-intel' || 'macos-26' }}
+    runs-on: macos-15-intel
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -28,7 +29,7 @@ jobs:
       - name: Verify and unpack the iPhone sources
         working-directory: .
         run: |
-          echo "36ccd07c6d7219b1bd4093a069e0f787dc467e6cc578771abf6545d80e30c314  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
+          echo "301dd9b513da3a12e730bbee6e23fe7deb3d9b136bf333b3386885e6955487f4  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
           unzip -q Aegis-1.0.2-iPhone-src.zip
       - uses: actions/setup-go@v7
         with:
