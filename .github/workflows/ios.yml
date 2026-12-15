@@ -1,0 +1,65 @@
+name: Aegis iOS 1.0.2
+'on':
+  workflow_dispatch:
+  push:
+    branches: [ios-1.0.2]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  iphone:
+    if: github.repository == 'norkxxx/aegis' && github.ref == 'refs/heads/ios-1.0.2'
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [device, simulator]
+    defaults:
+      run:
+        working-directory: ios-1.0.2
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify and unpack the iPhone sources
+        working-directory: .
+        run: |
+          echo "36ccd07c6d7219b1bd4093a069e0f787dc467e6cc578771abf6545d80e30c314  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
+          unzip -q Aegis-1.0.2-iPhone-src.zip
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.25.4'
+          cache: false
+      - name: Verify the Swift history parser
+        run: |
+          xcodebuild -version
+          xcrun swiftc -swift-version 5 -parse-as-library platform/ios/App/History.swift platform/ios/Tests/HistoryTests.swift -o "$RUNNER_TEMP/check-history"
+          "$RUNNER_TEMP/check-history"
+      - name: Compile C++, Go and Swift for ${{ matrix.mode }}
+        env:
+          AEGIS_ROOT_SHA256: ${{ vars.AEGIS_ROOT_SHA256 }}
+        run: bash platform/ios/build.sh "${{ matrix.mode }}"
+      - name: Exercise Keychain and launch a fresh simulator
+        if: matrix.mode == 'simulator'
+        run: bash platform/ios/smoke.sh
+      - uses: actions/upload-artifact@v7
+        if: success() && matrix.mode == 'device'
+        with:
+          name: Aegis-1.0.2-iPhone
+          path: |
+            ios-1.0.2/dist/Aegis-1.0.2-ios-arm64-unsigned.ipa
+            ios-1.0.2/dist/Aegis-1.0.2-ios-arm64-unsigned.ipa.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.mode == 'simulator'
+        with:
+          name: iPhone-simulator
+          path: ios-1.0.2/dist/iPhone-simulator.png
+          if-no-files-found: ignore
+          retention-days: 7
