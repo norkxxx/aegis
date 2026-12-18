@@ -1,4 +1,4 @@
-name: Aegis iOS 1.0.2
+name: Aegis iOS ATM 12004
 'on':
   workflow_dispatch:
   push:
@@ -29,7 +29,7 @@ jobs:
       - name: Verify and unpack the iPhone sources
         working-directory: .
         run: |
-          echo "4bf27a2a012783d27fa9d6ca2a34cb3eb6523c8b6456464356ba10685cf6ff7c  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
+          echo "d281d9bd4a1c53c1432c9c196add120cd2ad5cf95298e06bc100aab8cedcfde3  Aegis-1.0.2-iPhone-src.zip" | shasum -a 256 -c -
           unzip -q Aegis-1.0.2-iPhone-src.zip
       - uses: actions/setup-go@v7
         with:
@@ -50,10 +50,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: success() && matrix.mode == 'device'
         with:
-          name: Aegis-1.0.2-iPhone
+          name: Aegis-12004-iPhone
           path: |
-            ios-1.0.2/dist/Aegis-1.0.2-ios-arm64-unsigned.ipa
-            ios-1.0.2/dist/Aegis-1.0.2-ios-arm64-unsigned.ipa.sha256
+            ios-1.0.2/dist/Aegis-0.0.4-ATM-Alpha-ios-arm64-unsigned.ipa
+            ios-1.0.2/dist/Aegis-0.0.4-ATM-Alpha-ios-arm64-unsigned.ipa.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
